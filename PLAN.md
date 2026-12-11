@@ -100,10 +100,10 @@ Education:
 
 Contact:
 - Email: `ramadan.work010@gmail.com`
-- Phone/WhatsApp: `+201067911051`
+- Phone/WhatsApp: `+201065728564`
 - Location: Assiut, Egypt.
 - LinkedIn, Portfolio, GitHub, WhatsApp placeholders until exact URLs are provided.
-- Contact form UI using `mailto:` fallback.
+- Contact form submits to FormSubmit. The recipient confirms their email from the activation message after the first submission.
 - CTA: “Let’s build something great.”
 
 Footer:
@@ -183,7 +183,7 @@ JavaScript:
 - `initProjectTilt()`
 - `initProjectModals()`
 - `initThemeToggle()`
-- `initContactFormMailto()`
+- `initContactForm()`
 
 ## 10. Responsive Design Plan
 Desktop:
@@ -260,5 +260,4 @@ Add:
 - Please provide the real LinkedIn, GitHub, Portfolio, WhatsApp, and Google Play links.
 - Please provide or confirm the final CV PDF filename for `assets/cv/ramadan-mohamed-cv.pdf`.
 - Should the site be English-only first, or should it include Arabic/RTL language toggle later?
-- Do you want the contact form to open email via `mailto:` only, or just be a visual UI for now?
 - Which project screenshots should appear in the hero: Sohba only, or Sohba + Al-Bedayah + PayMinder?

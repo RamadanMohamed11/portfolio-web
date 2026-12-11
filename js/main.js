@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initProjectTilt(prefersReducedMotion);
   initProjectModals();
   initThemeToggle();
-  initContactFormMailto();
+  initContactForm();
   initMouseSpotlight(prefersReducedMotion);
 });
 
@@ -34,17 +34,14 @@ function initPreloader() {
   const preloader = document.querySelector('.preloader');
   if (!preloader) return;
 
-  window.addEventListener('load', () => {
-    // Small delay so the animation is visible even on fast connections
-    setTimeout(() => {
-      preloader.classList.add('loaded');
+  const dismiss = () => {
+    window.clearTimeout(loadTimeout);
+    preloader.classList.add('loaded');
+  };
 
-      // After the CSS transition finishes, remove from flow entirely
-      preloader.addEventListener('transitionend', () => {
-        preloader.style.display = 'none';
-      }, { once: true });
-    }, 1500);
-  });
+  // Let the page open if a nonessential resource takes too long to load.
+  const loadTimeout = window.setTimeout(dismiss, 2500);
+  window.addEventListener('load', dismiss, { once: true });
 }
 
 /* ==========================================================
@@ -488,6 +485,12 @@ function initProjectModals() {
         'A comprehensive Islamic companion app for daily worship tracking, community accountability, and spiritual growth.',
       longDescription:
         'صحبة is a full-featured Islamic lifestyle app designed to help Muslims maintain consistent worship habits through social accountability. The app combines prayer tracking, Quran reading, Azkar, Qibla direction, prayer times, and community features into one polished experience.',
+      screenshotFolder: 'صحبة',
+      screenshots: [
+        ['sohba-prayer-tracking', 'صحبة prayer tracking and progress'],
+        ['sohba-groups-and-challenges', 'صحبة prayer groups and challenges'],
+        ['sohba-azkar-and-rewards', 'صحبة daily Azkar and rewards'],
+      ],
       features: [
         'Prayer tracking with streaks & badges',
         'Social accountability groups',
@@ -515,6 +518,11 @@ function initProjectModals() {
         'An interactive Arabic learning app for children with letter tracing, speech recognition, and engaging educational UX.',
       longDescription:
         'البداية is an innovative educational app designed to teach Arabic to young learners through interactive tracing exercises, speech recognition for pronunciation feedback, and gamified learning paths. The app features a child-friendly RTL interface with colorful animations.',
+      screenshotFolder: 'البداية',
+      screenshots: [
+        ['albedayah-placement-test', 'البداية placement test'],
+        ['albedayah-learning-levels', 'البداية Arabic learning levels'],
+      ],
       features: [
         'Interactive letter tracing',
         'Speech recognition feedback',
@@ -537,6 +545,12 @@ function initProjectModals() {
         'A smart payment reminder and financial tracking app with offline-first architecture and intelligent notifications.',
       longDescription:
         'PayMinder helps users never miss a payment deadline. Built with offline-first architecture, it provides smart reminders, payment categorization, and financial overview dashboards that work without internet connectivity.',
+      screenshotFolder: 'PayMinder',
+      screenshots: [
+        ['payminder-dashboard', 'PayMinder dashboard'],
+        ['payminder-payment-list', 'PayMinder payment list'],
+        ['payminder-spending-statistics', 'PayMinder spending statistics'],
+      ],
       features: [
         'Smart payment reminders',
         'Offline-first data storage',
@@ -559,6 +573,12 @@ function initProjectModals() {
         'An AI-powered job application tracker with smart organization, status tracking, and productivity analytics.',
       longDescription:
         'Job Tracker streamlines the job hunting process with AI-powered features for organizing applications, tracking statuses, and providing productivity insights to help users land their dream job faster.',
+      screenshotFolder: 'JobTracker',
+      screenshots: [
+        ['jobtracker-dashboard', 'Job Tracker application dashboard'],
+        ['jobtracker-ai-assistant', 'Job Tracker AI assistant'],
+        ['jobtracker-focus-timer', 'Job Tracker focus timer'],
+      ],
       features: [
         'AI-powered organization',
         'Application status tracking',
@@ -644,6 +664,16 @@ function initProjectModals() {
     // Description
     const description = project.longDescription || project.description;
 
+    let screenshotsHTML = '';
+    if (project.screenshots?.length) {
+      const screenshots = project.screenshots.map(([name, alt]) => `
+        <a href="assets/${project.screenshotFolder}/${name}.webp" target="_blank" rel="noopener"
+          aria-label="Open full-size image of ${alt} in a new tab">
+          <img src="assets/images/project-shots/${name}.webp" alt="${alt}" decoding="async">
+        </a>`).join('');
+      screenshotsHTML = `<div class="modal__screenshots">${screenshots}</div>`;
+    }
+
     // Features list (only if available)
     let featuresHTML = '';
     if (project.features && project.features.length) {
@@ -691,6 +721,7 @@ function initProjectModals() {
       <div class="modal__body" id="modal-body">
         <span class="chip chip--gradient" style="margin-bottom: var(--sp-3);">${project.category}</span>
         <p style="color: var(--clr-text-secondary); line-height: var(--lh-relaxed);">${description}</p>
+        ${screenshotsHTML}
         ${featuresHTML}
         ${techHTML}
       </div>
@@ -709,6 +740,7 @@ function initProjectModals() {
 
     modal.innerHTML = buildModalHTML(project);
     overlay.classList.add('active');
+    overlay.removeAttribute('aria-hidden');
     document.body.style.overflow = 'hidden';
 
     // Focus close button
@@ -725,6 +757,7 @@ function initProjectModals() {
       previouslyFocusedElement.focus();
       previouslyFocusedElement = null;
     }
+    overlay.setAttribute('aria-hidden', 'true');
   }
 
   /* ---- Event: open modal via detail buttons & small cards ---- */
@@ -826,63 +859,68 @@ function initThemeToggle() {
 }
 
 /* ==========================================================
-   10.  CONTACT FORM → MAILTO
+   10.  CONTACT FORM
    ========================================================== */
 
-function initContactFormMailto() {
-  const form = document.querySelector('.contact-form');
+function initContactForm() {
+  const form = document.getElementById('contact-form');
   if (!form) return;
 
-  form.addEventListener('submit', (e) => {
+  const submitButton = document.getElementById('contact-submit');
+  const status = document.getElementById('contact-status');
+  const endpoint = new URL(form.action);
+  endpoint.pathname = `/ajax${endpoint.pathname}`;
+  const sendError = 'Your message could not be sent. Please try again or use email or WhatsApp.';
+
+  function showStatus(message, variant = '') {
+    status.className = variant ? `form-status form-status--${variant}` : 'form-status';
+    status.textContent = message;
+  }
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (submitButton.disabled) return;
 
-    const name = (form.querySelector('[name="name"]') || form.querySelector('#contact-name') || {}).value || '';
-    const email = (form.querySelector('[name="email"]') || form.querySelector('#contact-email') || {}).value || '';
-    const message = (form.querySelector('[name="message"]') || form.querySelector('#contact-message') || {}).value || '';
-
-    if (!name.trim() || !email.trim() || !message.trim()) {
-      showFormFeedback(form, 'Please fill in all fields.', 'error');
-      return;
+    const fields = new FormData(form);
+    for (const name of ['name', 'email', 'message']) {
+      const value = fields.get(name).trim();
+      if (!value) {
+        showStatus('Please fill in all fields.', 'error');
+        form.elements.namedItem(name).focus();
+        return;
+      }
+      fields.set(name, value);
     }
 
-    // Build mailto URI
-    const subject = encodeURIComponent(`Portfolio Contact from ${name}`);
-    const body = encodeURIComponent(`${message}\n\nFrom: ${name}\nEmail: ${email}`);
-    const mailto = `mailto:ramadan.work010@gmail.com?subject=${subject}&body=${body}`;
+    submitButton.disabled = true;
+    showStatus('Sending your message…');
 
-    window.location.href = mailto;
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new URLSearchParams(fields),
+        signal: AbortSignal.timeout(15000),
+      });
+      const result = await response.json();
 
-    showFormFeedback(form, 'Opening your email client…', 'success');
-
-    // Reset form after short delay
-    setTimeout(() => form.reset(), 1000);
-  });
-
-  /**
-   * Show a brief feedback message below the form.
-   */
-  function showFormFeedback(formEl, message, type) {
-    // Remove any existing feedback
-    const existing = formEl.querySelector('.form-feedback');
-    if (existing) existing.remove();
-
-    const feedback = document.createElement('div');
-    feedback.className = `form-feedback form-feedback--${type}`;
-    feedback.textContent = message;
-    feedback.setAttribute('role', 'status');
-    feedback.setAttribute('aria-live', 'polite');
-    formEl.appendChild(feedback);
-
-    // Auto-remove after 4 seconds
-    setTimeout(() => {
-      if (feedback.parentElement) {
-        feedback.classList.add('fade-out');
-        feedback.addEventListener('animationend', () => feedback.remove(), { once: true });
-        // Fallback removal in case animationend doesn't fire
-        setTimeout(() => { if (feedback.parentElement) feedback.remove(); }, 500);
+      // FormSubmit can return HTTP 200 with a string-valued success flag.
+      if (!response.ok || String(result?.success) !== 'true') {
+        const message = /needs activation/i.test(result?.message)
+          ? 'The contact form is awaiting email activation. Please use email or WhatsApp for now.'
+          : sendError;
+        showStatus(message, 'error');
+        return;
       }
-    }, 4000);
-  }
+
+      form.reset();
+      showStatus('Thanks! Your message was sent.', 'success');
+    } catch {
+      showStatus(sendError, 'error');
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
 }
 
 /* ==========================================================
